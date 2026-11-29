@@ -6,6 +6,7 @@ import { canvasThemes, type CanvasTheme } from "@/lib/canvas-theme";
 import { notifyCanvasPopoverOpen, subscribeCanvasPopoverOpen } from "@/lib/canvas/canvas-popover-layer";
 import { compatibleModelInGroup, configuredModelDisplayName, groupModelsByDisplayName, modelCompatibilityError, modelCompatibilityIssue, resolveCompatibleModel, type DisplayModelGroup, type ModelRequirements } from "@/lib/model-selection";
 import { cn } from "@/lib/utils";
+import { formatMyxsaiModelPrice } from "@/lib/myxsai-model-pricing";
 import { modelDisplayName, modelIcon, modelOptionName, resolveModelChannel, selectableModelsByCapability, type AiConfig, type ModelCapability } from "@/stores/use-config-store";
 import { useActiveTheme } from "@/stores/canvas/use-canvas-theme-store";
 import { ModelProviderMenu, modelMenuSurface } from "@/components/model-provider-menu";
@@ -219,6 +220,7 @@ export function ModelPicker({
                                 </span>
                             ) : null}
                         </span>
+                        <ModelPriceText config={config} model={displayModel} />
                     </>
                 ) : (
                     <ModelLabel config={config} model={displayModel} showConfiguredModelName={showConfiguredModelName} disabledReason={shortDisabledReason} mutedColor={disabledColor} />
@@ -360,8 +362,11 @@ function ModelLabel({
         <>
             <ModelOptionIcon config={config} model={model} />
             <span className="canvas-model-picker-option-content flex w-full min-w-0 flex-col items-start justify-center gap-1 overflow-hidden">
-                <span className="canvas-model-picker-option-name block w-full min-w-0 truncate text-[var(--fs-label)] font-medium leading-none">
-                    {pickerModelDisplayName(config, model, showConfiguredModelName)}
+                <span className="flex w-full min-w-0 items-baseline gap-2">
+                    <span className="canvas-model-picker-option-name block min-w-0 flex-1 truncate text-[var(--fs-label)] font-medium leading-none">
+                        {pickerModelDisplayName(config, model, showConfiguredModelName)}
+                    </span>
+                    <ModelPriceText config={config} model={model} />
                 </span>
                 {disabledReason ? (
                     <span className="canvas-model-picker-option-reason block w-full min-w-0 truncate text-[11px] font-normal leading-tight" style={mutedColor ? { color: mutedColor } : undefined}>
@@ -375,6 +380,18 @@ function ModelLabel({
 
 function pickerModelDisplayName(config: AiConfig, model: string, showConfiguredModelName: boolean) {
     return showConfiguredModelName ? configuredModelDisplayName(config, model) : modelDisplayName(config, model);
+}
+
+// 选项行价格：价格文本由 data-price 经 ::before 渲染，不进 DOM 文本，
+// 选项行的文本内容保持只有模型名（浏览器测试按 allTextContents() 断言）。
+// 与设置页模型服务编辑行同款口径：有价显示价，无价显示“价格待确认”，不编数字。
+function modelPickerPriceLabel(config: AiConfig, model: string): string {
+    const pricing = resolveModelChannel(config, model).modelProfiles?.find((item) => item.model === modelOptionName(model))?.pricing;
+    return formatMyxsaiModelPrice(pricing) ?? "价格待确认";
+}
+
+function ModelPriceText({ config, model }: { config: AiConfig; model: string }) {
+    return <span aria-hidden data-price={modelPickerPriceLabel(config, model)} className="canvas-model-picker-option-price shrink-0 whitespace-nowrap text-[11px] font-normal leading-[1.3] text-muted-foreground tabular-nums" />;
 }
 
 function pickerModelOptionLabel(config: AiConfig, model: string, showConfiguredModelName: boolean) {

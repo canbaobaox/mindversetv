@@ -80,6 +80,37 @@ for (const mode of ["image", "video"]) {
     }, 30000);
 }
 
+test("image model options show the square price or 待确认", async () => {
+    const page = await browser.newPage();
+    try {
+        await page.goto(server.url + "?mode=image");
+        const panel = page.getByTestId("node-panel");
+        await panel.getByRole("button", { name: "image-a", exact: true }).click();
+        const options = page.getByRole("option");
+        // 价格只经 CSS ::before 渲染，不进 DOM 文本：选项文本仍只有模型名；
+        // 断言 data-price 属性与 ::before 实际渲染内容。
+        expect(await options.allTextContents()).toEqual(["image-a", "image-b"]);
+        expect(await options.nth(0).locator(".canvas-model-picker-option-price").getAttribute("data-price")).toBe("价格待确认");
+        expect(await options.nth(1).locator(".canvas-model-picker-option-price").getAttribute("data-price")).toBe("0.1183/次");
+        expect(await options.nth(1).locator(".canvas-model-picker-option-price").evaluate((el) => getComputedStyle(el, "::before").content)).toBe('"0.1183/次"');
+    } finally { await page.close(); }
+}, 30000);
+
+test("video model options show the square price or 待确认", async () => {
+    const page = await browser.newPage({ viewport: { width: 1024, height: 768 } });
+    try {
+        await page.goto(server.url + "?mode=video");
+        const open = page.getByRole("button", { name: "video-a", exact: true });
+        await open.click();
+        const picker = page.getByRole("dialog", { name: "选择视频模型" });
+        const options = picker.getByRole("option");
+        expect(await options.allTextContents()).toEqual(["video-a", "video-b"]);
+        expect(await options.nth(0).locator(".canvas-model-picker-option-price").getAttribute("data-price")).toBe("价格待确认");
+        expect(await options.nth(1).locator(".canvas-model-picker-option-price").getAttribute("data-price")).toBe("0.1183/次");
+        expect(await options.nth(1).locator(".canvas-model-picker-option-price").evaluate((el) => getComputedStyle(el, "::before").content)).toBe('"0.1183/次"');
+    } finally { await page.close(); }
+}, 30000);
+
 test("video provider opens beside the model list and persists independently of the node model", async () => {
     const page = await browser.newPage({ viewport: { width: 1024, height: 768 } });
     try {

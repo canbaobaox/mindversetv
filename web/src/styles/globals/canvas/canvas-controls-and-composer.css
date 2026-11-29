@@ -235,6 +235,12 @@
         content: attr(data-letter);
     }
 
+    /* 模型价格：价格文本由 data-price 经 ::before 渲染，不进 DOM 文本，
+       选项行的文本内容保持只有模型名（浏览器测试按 allTextContents() 断言）。 */
+    .canvas-model-picker-option-price::before {
+        content: attr(data-price);
+    }
+
     .canvas-model-picker-empty {
         font-size: 11px;
         padding: 22px 12px;

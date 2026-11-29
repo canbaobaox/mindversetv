@@ -549,7 +549,7 @@ export function useCanvasImageTools({
     }, [generateImageEditNode, setEmotionNodeId]);
 
     // 二期模板：生成图片 / 镜头效果 / 宫格生成——与多角度同一条即时重绘链路
-    // （generateImageEditNode），当前图作参考图，点选后直接生成新图。
+    // （generateImageEditNode），当前图作参考图，工具条确认后调用这里直接生成新图。
     const generateImageTemplateNode = useCallback(async (node: CanvasNodeData, kind: "viewpoint" | "lens" | "grid", presetId: string) => {
         if (node.type !== CanvasNodeType.Image || (!node.metadata?.content && !node.metadata?.storageKey)) {
             message.warning("图片节点为空，无法生成");

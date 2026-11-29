@@ -7,6 +7,7 @@ import { emitPluginEvent } from "@/lib/plugins/plugin-events";
 import { getPluginCanvasNodeOwner } from "@/lib/plugins/slot-registry";
 import { CanvasNodeType, type CanvasNodeData } from "@/types/canvas";
 import type { CanvasPageUiStoreHook } from "@/stores/canvas/use-canvas-page-ui-store";
+import { canvasMediaNodeClickChrome } from "./canvas-pointer-chrome";
 
 type UseCanvasNodeClickOptions = {
     pageUi: CanvasPageUiStoreHook;
@@ -127,7 +128,13 @@ export function useCanvasNodeClick({
             } else if (node.type === CanvasNodeType.Director) {
                 // 导演台仅通过卡片上的“打开导演台”按钮进入，不属于生成节点。
                 setDialogNodeId(null);
-            } else if (node.type === CanvasNodeType.Image || node.type === CanvasNodeType.Video || node.type === CanvasNodeType.Audio) {
+            } else if (node.type === CanvasNodeType.Image || node.type === CanvasNodeType.Video) {
+                // 点选图片/视频结果节点直接开胶囊工具条，不用再去找右边缘的“＋”；
+                // 空的生成节点仍开提示词面板（提示词面板也可从工具条“更多 → 生成设置”打开）。
+                const chrome = canvasMediaNodeClickChrome(node);
+                setDialogNodeId(chrome.dialogNodeId);
+                setToolbarNodeId(chrome.toolbarNodeId);
+            } else if (node.type === CanvasNodeType.Audio) {
                 // Media generators own the composer; results from any origin own the media toolbar.
                 if (canOpenCanvasNodePromptPanel(node)) {
                     setToolbarNodeId(null);

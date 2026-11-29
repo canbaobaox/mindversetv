@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { App, Dropdown, Tooltip } from "antd";
 import type { MenuProps } from "antd";
 import { Aperture, ChevronDown, ChevronRight, Clapperboard, Globe2, ImagePlus, LayoutGrid, Maximize2, Palette, SlidersHorizontal, Sparkles, X } from "lucide-react";
@@ -13,6 +13,7 @@ import { useCopyText } from "@/hooks/use-copy-text";
 import { useActiveTheme } from "@/stores/canvas/use-canvas-theme-store";
 import { CanvasNodeType, type CanvasNodeData, type CanvasVideoSubjectAction, type CanvasWorkspaceMode, type ViewportTransform } from "@/types/canvas";
 import { buildImageToolbarTools } from "./canvas-image-toolbar-tools";
+import { ImageTemplateConfirmDialog } from "./canvas-image-template-confirm-dialog";
 import { canConvertCanvasVideoDraft } from "@/lib/canvas/canvas-video-draft";
 import type { ToolbarTool } from "./canvas-video-toolbar-tools";
 import { CanvasGridSplitPicker } from "./canvas-grid-split-picker";
@@ -155,6 +156,8 @@ export function CanvasNodeToolbar({
     const [openMenuId, setOpenMenuId] = useState<string | null>(null);
     const [splitOpen, setSplitOpen] = useState(false);
     const [templatePanel, setTemplatePanel] = useState<ImageTemplatePanelId | null>(null);
+    // 图片模板待确认项：点选模板后先弹确认框，点了“确认生成”才提交；取消只关确认框，面板保持打开。
+    const [pendingTemplate, setPendingTemplate] = useState<{ kind: "viewpoint" | "lens" | "grid"; presetId: string } | null>(null);
     const [containerWidth, setContainerWidth] = useState(1000);
     const [anchor, setAnchor] = useState<{ left: number; top: number } | null>(null);
     const toolbarRef = useRef<HTMLDivElement>(null);
@@ -168,6 +171,7 @@ export function CanvasNodeToolbar({
         setOpenMenuId(null);
         setSplitOpen(false);
         setTemplatePanel(null);
+        setPendingTemplate(null);
     }, [node?.id]);
 
     // 胶囊只由点条外、× 或 Esc 收起；悬停离开、点开下拉菜单都不收。
@@ -437,7 +441,7 @@ export function CanvasNodeToolbar({
 
     // 图片胶囊（二期）：10 个，按 S2 图片条顺序——生成图片 / 生成视频 / 镜头效果 / 宫格生成 /
     // 拆分图片 / 多角度编辑 / 打光效果 / 表情调节 / 妆容调节 / 生成 720° 全景图。
-    // 前四个是模板下拉面板（点选即执行）；妆容调节开居中大弹窗；其余沿用一期接线。
+    // 前四个是模板下拉面板（图片类点选后弹确认框，确认后才生成；视频类建 idle 视频子节点并打开节点对话框）；妆容调节开居中大弹窗；其余沿用一期接线。
     const imageCapsuleDrafts: CapsuleEntryDraft[] = isImage
         ? [
             { id: "viewpoint", label: "生成图片", kind: "panel", tool: undefined },
@@ -501,7 +505,7 @@ export function CanvasNodeToolbar({
         {
             key: "node-manage",
             title: "节点管理",
-            items: toCapsuleMenuItems(["replace", "resize", "info", "node-lock", "view", "generationInfo", "download", "saveAsset", "delete", "retry"]),
+            items: toCapsuleMenuItems(["replace", "resize", "info", "node-lock", "view", "generationInfo", "edit", "download", "saveAsset", "delete", "retry"]),
         },
     ] : [];
     const videoMoreGroups: CapsuleMenuGroup[] = isVideo ? [
@@ -531,7 +535,7 @@ export function CanvasNodeToolbar({
             items: [
                 ...toCapsuleMenuItems(["uploadVideo", "video-aspect-ratio", "info", "node-lock"]),
                 { key: "video-preview", label: "预览", icon: <Maximize2 className="size-3.5" />, disabled: !Boolean(node.metadata?.content || node.metadata?.storageKey), onClick: () => { onViewImage(node); onClose(); } },
-                ...toCapsuleMenuItems(["generationInfo", "download", "saveAsset", "delete", "retry"]),
+                ...toCapsuleMenuItems(["generationInfo", "edit", "download", "saveAsset", "delete", "retry"]),
             ],
         },
     ] : [];
@@ -636,9 +640,7 @@ export function CanvasNodeToolbar({
                                 node={node}
                                 imageNodes={imageNodes}
                                 onPickViewpoint={(presetId) => {
-                                    setTemplatePanel(null);
-                                    onImageTemplate?.(node, "viewpoint", presetId);
-                                    onClose();
+                                    setPendingTemplate({ kind: "viewpoint", presetId });
                                 }}
                                 onPickVideo={(presetId, secondFrameNode) => {
                                     setTemplatePanel(null);
@@ -646,17 +648,28 @@ export function CanvasNodeToolbar({
                                     onClose();
                                 }}
                                 onPickLens={(presetId) => {
-                                    setTemplatePanel(null);
-                                    onImageTemplate?.(node, "lens", presetId);
-                                    onClose();
+                                    setPendingTemplate({ kind: "lens", presetId });
                                 }}
                                 onPickGrid={(presetId) => {
-                                    setTemplatePanel(null);
-                                    onImageTemplate?.(node, "grid", presetId);
-                                    onClose();
+                                    setPendingTemplate({ kind: "grid", presetId });
                                 }}
                             />
                         </div>
+                    ) : null}
+                    {pendingTemplate && isImage ? (
+                        <ImageTemplateConfirmDialog
+                            node={node}
+                            kind={pendingTemplate.kind}
+                            presetId={pendingTemplate.presetId}
+                            onConfirm={() => {
+                                const picked = pendingTemplate;
+                                setPendingTemplate(null);
+                                setTemplatePanel(null);
+                                onImageTemplate?.(node, picked.kind, picked.presetId);
+                                onClose();
+                            }}
+                            onCancel={() => setPendingTemplate(null)}
+                        />
                     ) : null}
                 </>
             ) : (

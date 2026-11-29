@@ -41,7 +41,7 @@ export function useCanvasPointerSelectionChrome({
             const chrome = canvasNodeDragEndChrome(nodesRef.current.find((item) => item.id === nodeId));
             const { setDialogNodeId } = pageUi.getState();
             setDialogNodeId(chrome.dialogNodeId);
-            // 拖完不自动开胶囊：胶囊只由节点右边缘的“＋”打开。
+            // 拖完不自动开胶囊：胶囊由点选结果节点或点右边缘的“＋”打开。
         },
         [pageUi, nodesRef, projectId],
     );
@@ -104,7 +104,7 @@ export function useCanvasNodeToolbarHover({
         (nodeId: string) => {
             if (nodeDraggingRef.current) return;
             pageUi.getState().setHoveredNodeId(nodeId);
-            // 悬停只亮“＋”触发点，不开胶囊；胶囊只由点“＋”打开。
+            // 悬停只亮“＋”触发点，不开胶囊；胶囊由点选节点或点“＋”打开。
         },
         [pageUi, nodeDraggingRef],
     );

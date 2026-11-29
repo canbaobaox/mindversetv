@@ -205,8 +205,8 @@ export function CanvasProjectStageOverlays(props: CanvasProjectStageOverlaysProp
     const { renderCanvasNodePanel, retryCanvasNode } = actions;
     const isUpscalePanel = dialogNode?.type === CanvasNodeType.Upscale;
 
-    // 一期换皮：图片/视频节点不再随选中出整条 dock，只由右边缘“＋”开胶囊。
-    // 胶囊开给谁由 toolbarNodeId（点“＋”时写）决定；其余节点仍按选中出旧 dock。
+    // 一期换皮：图片/视频节点不再随选中出整条 dock，点选结果节点或点右边缘“＋”开胶囊。
+    // 胶囊开给谁由 toolbarNodeId（点选/点“＋”时写）决定；其余节点仍按选中出旧 dock。
     const capsuleChromeHidden = isMediaGenerating || isCanvasNodeMoving || nodeImageSettingsOpen || annotationNodeId || maskEditNodeId || emotionNodeId || makeupNodeId || angleNodeId || (dialogNode && !isCanvasMediaResultNode(dialogNode)) || textEditorNodeId || inlineVideoEditor?.mode === "retake";
     const hoveredNode = hoveredNodeId ? nodes.find((item) => item.id === hoveredNodeId) ?? null : null;
     const capsuleNode = capsuleNodeId ? nodes.find((item) => item.id === capsuleNodeId) ?? null : null;

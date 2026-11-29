@@ -25,7 +25,7 @@ channel.modelProfiles = channel.models.map((model) => {
         capabilityConfig.video!.operations = ["text_to_video", "image_to_video", "reference_to_video"];
         capabilityConfig.video!.references = { ...capabilityConfig.video!.references, maxImages: 3 };
     }
-    return { model, displayName: model, capability: mode, protocol: mode === "image" ? "openai-image" : "openai-videos", capabilityConfig };
+    return { model, displayName: model, capability: mode, protocol: mode === "image" ? "openai-image" : "openai-videos", capabilityConfig, pricing: model.endsWith("-b") ? { priceMin: 0.1183, billingMode: "按次" } : undefined };
 });
 const second = createModelChannel({ ...channel, id: "second", name: "Second", models: ["video-c"], modelProfiles: [{ ...channel.modelProfiles[0]!, model: "video-c", displayName: "video-c" }] });
 const builtinNames: Record<string, string> = {

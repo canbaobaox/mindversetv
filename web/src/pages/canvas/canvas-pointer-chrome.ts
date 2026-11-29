@@ -1,5 +1,5 @@
 import { canOpenCanvasNodePromptPanel, isCanvasMediaResultNode } from "@/lib/canvas/canvas-node-semantics";
-import type { CanvasNodeData } from "@/types/canvas";
+import { CanvasNodeType, type CanvasNodeData } from "@/types/canvas";
 
 export type CanvasNodeDragEndChrome = {
     dialogNodeId: string | null;
@@ -16,6 +16,27 @@ export function canvasNodeDragEndChrome(node: CanvasNodeData | undefined): Canva
     // A drag selects a new node even though it is not a click. Keep the
     // generation editor bound to the node most recently moved.
     return { dialogNodeId: node.id };
+}
+
+export type CanvasMediaNodeClickChrome = {
+    dialogNodeId: string | null;
+    toolbarNodeId: string | null;
+};
+
+// 点选图片/视频节点时开哪一块：有内容的 result 节点直接开胶囊工具条，
+// 不用再去找右边缘的“＋”；空的生成节点仍开提示词面板。
+// 音频节点不在这里处理，沿用旧的 dock/面板逻辑。
+export function canvasMediaNodeClickChrome(node: CanvasNodeData | undefined): CanvasMediaNodeClickChrome {
+    if (!node || (node.type !== CanvasNodeType.Image && node.type !== CanvasNodeType.Video)) {
+        return { dialogNodeId: null, toolbarNodeId: null };
+    }
+    if (isCanvasMediaResultNode(node)) {
+        return { dialogNodeId: null, toolbarNodeId: node.id };
+    }
+    if (canOpenCanvasNodePromptPanel(node)) {
+        return { dialogNodeId: node.id, toolbarNodeId: null };
+    }
+    return { dialogNodeId: null, toolbarNodeId: node.id };
 }
 
 export function canvasNodeInteractionStartChrome(input: { segmentRunningAudio: boolean; selectionModifier: boolean }) {
