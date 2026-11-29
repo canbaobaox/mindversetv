@@ -29,7 +29,7 @@ export function ImageTemplateConfirmDialog({
     const config = useConfigStore((state) => state.config);
     const generationConfig = useMemo(() => buildGenerationConfig(config, node, "image"), [config, node]);
     const model = generationConfig.model;
-    const label = kind === "viewpoint" ? buildViewpointLabel(presetId) : kind === "lens" ? buildLensLabel(presetId) : buildGridGenerateLabel(presetId);
+    const label = { viewpoint: buildViewpointLabel, lens: buildLensLabel, grid: buildGridGenerateLabel }[kind](presetId);
     // 模板重绘固定出 1 张、当前图作唯一参考图，与提交时一致。
     const costTarget = useMemo(
         () => canvasNodeCostTarget({ mode: "image", config: { ...generationConfig, count: "1" }, referenceImages: 1, referenceVideos: 0 }),
